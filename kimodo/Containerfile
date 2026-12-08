@@ -14,7 +14,7 @@ RUN pip install "torch==2.13.0"
 RUN git clone --filter=blob:none https://github.com/nv-tlabs/kimodo.git /opt/kimodo-src \
  && git -C /opt/kimodo-src checkout 1aece8c124d73d255ceff5086d983b844c9f4e94
 
-COPY simd-arm64.h /opt/kimodo-src/MotionCorrection/src/cpp/
+COPY patch/simd-arm64.h /opt/kimodo-src/MotionCorrection/src/cpp/
 RUN curl -fsSL -o /opt/kimodo-src/MotionCorrection/src/cpp/sse2neon.h \
       https://raw.githubusercontent.com/DLTcollab/sse2neon/v1.9.1/sse2neon.h \
  && sed -i 's@#include <immintrin.h>@#if defined(__SSE2__)\n#include <immintrin.h>\n#else\n#include "simd-arm64.h"\n#endif@' \
@@ -26,4 +26,14 @@ RUN pip install $(python -c 'import tomllib; d = tomllib.load(open("/opt/kimodo-
  && pip install "fastapi==0.141.1" "uvicorn==0.52.1" "pydantic==2.13.4" \
  && python -c 'import torch, motion_correction; from kimodo.model import load_model; print("kimodo ok |", torch.__version__, torch.version.cuda)'
 
-ENTRYPOINT ["python", "/srv/kimodo_service/kimodo_service.py"]
+# Runtime settings (placed after the slow layers above so the build cache stays valid)
+ENV LOCAL_CACHE=true \
+    TEXT_ENCODER_MODE=local
+
+# The service itself, baked in at build time: nothing is mounted over it at runtime.
+WORKDIR /app
+COPY patch/contract.py /app/contract.py
+COPY patch/service.py /app/service.py
+
+EXPOSE 9000
+ENTRYPOINT ["python", "/app/service.py"]

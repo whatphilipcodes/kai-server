@@ -16,7 +16,7 @@ services:
         --tokenizer-mode mistral --host 0.0.0.0 --port 8090
         --compilation_config '{"cudagraph_mode": "PIECEWISE"}'
         --tensor-parallel-size 1
-        --gpu-memory-utilization 0.3
+        --gpu-memory-utilization 0.2
         --max-model-len 16384
         --max-num-batched-tokens 2048
         --max-num-seqs 4

@@ -5,7 +5,6 @@ services:
       context: .
       dockerfile: ${CONTAINERFILE:-Containerfile}
     container_name: kai-kimodo
-    network_mode: host
     depends_on:
       llm:
         condition: service_healthy
@@ -13,8 +12,6 @@ services:
         condition: service_healthy
       asr:
         condition: service_healthy
-    command: >
-      --host 127.0.0.1 --port ${KIMODO_PORT:-9000}
     deploy:
       resources:
         reservations:
@@ -22,17 +19,15 @@ services:
             - driver: nvidia
               device_ids: ['0']
               capabilities: [gpu]
+    ports:
+      - 9000:9000/tcp
     volumes:
       - ${HF_HOME:-/opt/huggingface_cache}:/opt/huggingface_cache
-      - ${KIMODO_SERVICE_DIR:-../../kai-avatar-animation/remote_kimodo_service}:/srv/kimodo_service
     environment:
-      - HF_HOME=${HF_HOME:-/opt/huggingface_cache}
       - HF_TOKEN=${HF_TOKEN:-}
-      - LOCAL_CACHE=true
-      - TEXT_ENCODER_MODE=local
       - TEXT_ENCODER_DEVICE=${KIMODO_TEXT_ENCODER_DEVICE:-}
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:${KIMODO_PORT:-9000}/health || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:9000/health || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 120
