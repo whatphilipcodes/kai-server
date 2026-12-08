@@ -1,0 +1,39 @@
+services:
+  kimodo:
+    tty: true
+    build:
+      context: .
+      dockerfile: ${CONTAINERFILE:-Containerfile}
+      args:
+        KIMODO_REPO: ${KIMODO_REPO:-https://github.com/nv-tlabs/kimodo.git}
+        KIMODO_REF: ${KIMODO_REF:-1aece8c124d73d255ceff5086d983b844c9f4e94}
+        TORCH_VERSION: ${KIMODO_TORCH_VERSION:-2.13.0}
+    container_name: kai-kimodo
+    network_mode: host
+    command: >
+      --host ${KIMODO_HOST:-127.0.0.1} --port ${KIMODO_PORT:-9000}
+      --model ${KIMODO_MODEL:-Kimodo-SOMA-RP-v1.1}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ['0']
+              capabilities: [gpu]
+    volumes:
+      - ${HF_HOME:-/opt/huggingface_cache}:/opt/huggingface_cache
+      - ${KIMODO_SERVICE_DIR:-../../kai-avatar-animation/remote_kimodo_service}:/srv/kimodo_service
+    environment:
+      - HF_HOME=${HF_HOME:-/opt/huggingface_cache}
+      - HF_TOKEN=${HF_TOKEN:-}
+      - LOCAL_CACHE=${LOCAL_CACHE:-true}
+      - TEXT_ENCODER_MODE=${TEXT_ENCODER_MODE:-local}
+      - TEXT_ENCODER_DEVICE=${KIMODO_TEXT_ENCODER_DEVICE:-}
+    shm_size: "16gb"
+    ipc: host
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://${KIMODO_HOST:-127.0.0.1}:${KIMODO_PORT:-9000}/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 120
+      start_period: 600s
